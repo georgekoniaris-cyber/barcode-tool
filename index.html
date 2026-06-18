@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+  <meta charset="UTF-8">
+  <title>PosoKanei – Barcode Prices</title>
+</head>
+<body>
+  <h3>Τιμές προϊόντος από barcode</h3>
+
+  <label>Barcode:
+    <input id="barcode" type="text" value="5200129170409">
+  </label>
+  <button onclick="loadPrices()">Αναζήτηση</button>
+
+  <pre id="output"></pre>
+
+  <script>
+    async function loadPrices() {
+      const barcode = document.getElementById('barcode').value.trim();
+      const out = document.getElementById('output');
+      if (!barcode) {
+        out.textContent = 'Βάλε ένα barcode.';
+        return;
+      }
+
+      const url = `https://api.posokanei.gov.gr/${barcode}?countries=GR&include_tax=true`;
+      out.textContent = `Φόρτωση από:\n${url}\n\n...`;
+
+      try {
+        const res = await fetch(url);
+        if (!res.ok) {
+          out.textContent = `Σφάλμα HTTP: ${res.status}`;
+          return;
+        }
+        const data = await res.json();
+
+        let text = '';
+        text += `Όνομα προϊόντος: ${data.name}\n`;
+        text += `Barcode: ${data.barcode}\n\n`;
+        text += `Τιμές ανά supermarket:\n`;
+
+        if (Array.isArray(data.prices)) {
+          data.prices.forEach(p => {
+            text += `- ${p.store}: ${p.price}€ (SKU: ${p.sku})\n`;
+          });
+        } else {
+          text += '(Δεν βρέθηκαν τιμές)\n';
+        }
+
+        out.textContent = text;
+      } catch (e) {
+        out.textContent = 'Σφάλμα κατά το fetch:\n' + e;
+      }
+    }
+  </script>
+</body>
+</html>
